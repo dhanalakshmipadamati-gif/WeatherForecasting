@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkyCast | Weather Forecast Web Application</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Bootstrap 5 CSS -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+
+  <!-- Bootstrap Icons -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    rel="stylesheet"
+  />
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="theme-default">
+  <!-- Top Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-dark glass-nav sticky-top">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="/">
+        <span class="brand-icon">
+          <i class="bi bi-cloud-sun-fill"></i>
+        </span>
+        <span>SkyCast Weather</span>
+      </a>
+      <span class="navbar-text small text-white-50 d-none d-sm-inline">
+        Real-time Weather &amp; 5-Day Forecast
+      </span>
+    </div>
+  </nav>
+
+  <main class="container py-4 py-md-5 main-container">
+    <!-- Hero & Search Section -->
+    <section class="search-section glass-card p-4 p-md-5 mb-4 text-center">
+      <h1 class="display-6 fw-bold text-white mb-2">Check Weather Anywhere in the World</h1>
+      <p class="text-white-75 mb-4 mx-auto search-subtitle">
+        Search any city to view real-time temperature in Celsius, weather conditions, atmospheric metrics, and a 5-day forecast.
+      </p>
+
+      <form id="searchForm" class="search-form mx-auto" novalidate>
+        <div class="input-group input-group-lg shadow-sm">
+          <span class="input-group-text bg-white border-0 text-primary ps-3">
+            <i class="bi bi-search"></i>
+          </span>
+          <input
+            type="text"
+            id="cityInput"
+            class="form-control border-0 shadow-none"
+            placeholder="Enter city name (e.g., London, Mumbai, Tokyo)..."
+            aria-label="City name"
+            autocomplete="off"
+          />
+          <button type="submit" id="searchBtn" class="btn btn-primary px-4 fw-semibold">
+            Search
+          </button>
+        </div>
+      </form>
+
+      <!-- Popular Cities Quick Search -->
+      <div class="mt-3 d-flex flex-wrap justify-content-center align-items-center gap-2">
+        <span class="small text-white-75 me-1">Popular:</span>
+        <button type="button" class="btn btn-sm btn-outline-light city-chip" data-city="London">London</button>
+        <button type="button" class="btn btn-sm btn-outline-light city-chip" data-city="New York">New York</button>
+        <button type="button" class="btn btn-sm btn-outline-light city-chip" data-city="Tokyo">Tokyo</button>
+        <button type="button" class="btn btn-sm btn-outline-light city-chip" data-city="Mumbai">Mumbai</button>
+        <button type="button" class="btn btn-sm btn-outline-light city-chip" data-city="Paris">Paris</button>
+        <button type="button" class="btn btn-sm btn-outline-light city-chip" data-city="Sydney">Sydney</button>
+      </div>
+
+      <!-- Recent Searches (populated via localStorage) -->
+      <div id="recentSearchesWrapper" class="mt-3 d-none">
+        <div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
+          <span class="small text-white-75 me-1">Recent:</span>
+          <div id="recentSearchesList" class="d-flex flex-wrap justify-content-center gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Error Alert -->
+    <div id="errorAlert" class="alert alert-danger d-none align-items-center justify-content-between shadow-sm mb-4" role="alert">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+        <span id="errorMessage">Something went wrong.</span>
+      </div>
+      <button type="button" id="dismissErrorBtn" class="btn-close" aria-label="Close"></button>
+    </div>
+
+    <!-- Loading Spinner -->
+    <div id="loadingSpinner" class="text-center py-5 d-none">
+      <div class="spinner-border text-light" style="width: 3rem; height: 3rem;" role="status">
+        <span class="visually-hidden">Loading weather data...</span>
+      </div>
+      <p class="text-white mt-3 fw-medium">Fetching live weather information...</p>
+    </div>
+
+    <!-- Welcome Home State (shown before first search) -->
+    <section id="welcomeState" class="row g-3 g-md-4 mb-4">
+      <div class="col-md-4">
+        <div class="glass-card p-4 h-100 text-white feature-card">
+          <div class="feature-icon mb-3">
+            <i class="bi bi-thermometer-half"></i>
+          </div>
+          <h2 class="h5 fw-semibold">Live Conditions</h2>
+          <p class="text-white-75 small mb-0">
+            Instant current temperature in Celsius, feels-like reading, and dynamic weather condition badges.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="glass-card p-4 h-100 text-white feature-card">
+          <div class="feature-icon mb-3">
+            <i class="bi bi-wind"></i>
+          </div>
+          <h2 class="h5 fw-semibold">Detailed Metrics</h2>
+          <p class="text-white-75 small mb-0">
+            Track humidity, wind speed, atmospheric pressure, visibility, and sunrise/sunset times.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="glass-card p-4 h-100 text-white feature-card">
+          <div class="feature-icon mb-3">
+            <i class="bi bi-calendar3"></i>
+          </div>
+          <h2 class="h5 fw-semibold">5-Day Outlook</h2>
+          <p class="text-white-75 small mb-0">
+            Plan ahead with a clean 5-day forecast showing daily highs, lows, icons, and expected conditions.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Weather Results Container -->
+    <section id="weatherResults" class="d-none">
+      <!-- Current Weather Card -->
+      <div class="glass-card p-4 p-md-5 mb-4 text-white current-weather-card">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-6">
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <i class="bi bi-geo-alt-fill text-warning fs-5"></i>
+              <h2 id="cityCountry" class="h2 fw-bold mb-0">--</h2>
+            </div>
+            <p id="currentDateTime" class="text-white-75 small mb-3">--</p>
+
+            <div class="d-flex align-items-center gap-3 my-3">
+              <img
+                id="weatherIcon"
+                src=""
+                alt="Weather icon"
+                class="weather-main-icon"
+              />
+              <div>
+                <div class="display-3 fw-bold lh-1">
+                  <span id="currentTemp">--</span><span class="fs-2 fw-semibold">°C</span>
+                </div>
+                <div class="mt-2 d-flex align-items-center gap-2 flex-wrap">
+                  <span id="conditionBadge" class="badge rounded-pill condition-badge px-3 py-2">
+                    --
+                  </span>
+                  <span id="weatherDescription" class="text-capitalize text-white-75 fw-medium">
+                    --
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="small text-white-75">
+              High: <strong id="tempMax" class="text-white">--°C</strong>
+              <span class="mx-2">|</span>
+              Low: <strong id="tempMin" class="text-white">--°C</strong>
+            </div>
+          </div>
+
+          <!-- Weather Detail Metrics Grid -->
+          <div class="col-lg-6">
+            <div class="row g-3">
+              <div class="col-6">
+                <div class="metric-tile p-3 rounded-4">
+                  <div class="d-flex align-items-center gap-2 text-white-75 small mb-1">
+                    <i class="bi bi-thermometer-sun text-warning"></i>
+                    <span>Feels Like</span>
+                  </div>
+                  <div id="feelsLike" class="h4 fw-bold mb-0">--°C</div>
+                </div>
+              </div>
+
+              <div class="col-6">
+                <div class="metric-tile p-3 rounded-4">
+                  <div class="d-flex align-items-center gap-2 text-white-75 small mb-1">
+                    <i class="bi bi-droplet-fill text-info"></i>
+                    <span>Humidity</span>
+                  </div>
+                  <div id="humidity" class="h4 fw-bold mb-0">--%</div>
+                </div>
+              </div>
+
+              <div class="col-6">
+                <div class="metric-tile p-3 rounded-4">
+                  <div class="d-flex align-items-center gap-2 text-white-75 small mb-1">
+                    <i class="bi bi-wind text-light"></i>
+                    <span>Wind Speed</span>
+                  </div>
+                  <div id="windSpeed" class="h4 fw-bold mb-0">-- m/s</div>
+                  <div id="windSpeedKmh" class="small text-white-75">-- km/h</div>
+                </div>
+              </div>
+
+              <div class="col-6">
+                <div class="metric-tile p-3 rounded-4">
+                  <div class="d-flex align-items-center gap-2 text-white-75 small mb-1">
+                    <i class="bi bi-speedometer2 text-success-subtle"></i>
+                    <span>Pressure</span>
+                  </div>
+                  <div id="pressure" class="h4 fw-bold mb-0">-- hPa</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Extra Sun & Visibility Row -->
+            <div class="d-flex flex-wrap justify-content-between gap-3 mt-3 pt-3 border-top border-white-25 small text-white-75">
+              <span><i class="bi bi-sunrise me-1 text-warning"></i> Sunrise: <strong id="sunriseTime" class="text-white">--</strong></span>
+              <span><i class="bi bi-sunset me-1 text-warning"></i> Sunset: <strong id="sunsetTime" class="text-white">--</strong></span>
+              <span><i class="bi bi-eye me-1 text-info"></i> Visibility: <strong id="visibility" class="text-white">--</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5-Day Forecast Section -->
+      <div class="glass-card p-4 p-md-4 text-white">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h3 class="h4 fw-bold mb-0">
+            <i class="bi bi-calendar-week me-2 text-warning"></i>5-Day Weather Forecast
+          </h3>
+          <span class="small text-white-75">Daily Outlook (°C)</span>
+        </div>
+
+        <div id="forecastGrid" class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-3">
+          <!-- Forecast cards injected by app.js -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bootstrap 5 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Application JS -->
+  <script src="/js/app.js"></script>
+</body>
+</html>
